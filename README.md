@@ -32,3 +32,7 @@ Based on v0.1.0 in-game testing: 20 of 23 checklist items passed. Steering, back
 ## v0.1.2 — heading-based carving
 
 v0.1.1 retest: coast, S braking, Shift braking, and jumps passed; lateral steering, smooth steering, and braking turns failed. Rapid camera changes while holding W also made momentum feel inconsistent. A/D now rotates velocity rather than targeting a fixed camera-relative sideways vector, with no lateral propulsion at any speed. W-only camera following is proportional and rate-limited. Braking turns retain more velocity and use a higher angular rate. Straight-line drag, brakes, speed caps, and jump logic are unchanged. Pure-model regression tests cover sustained carving, mirrored turns, speed decay, camera flicks, and retained braking-turn momentum. In-game feel remains unverified.
+
+## v0.1.3 — speed-dependent look freedom
+
+v0.1.2 movement accepted in qualitative testing; full free-look while carving felt disconnected. Added a client-side yaw cone centered on actual ground travel direction, using absolute speed rather than ice grade. Below 3 blocks/s look is unrestricted; at 18 blocks/s it permits ±35 degrees. A/D turns carry the view around with the trajectory (preserving the player's relative look angle), while W-only camera steering does not receive automatic heading follow. Pitch remains unrestricted. The cone widens while braking and disappears off ice, in the air, or without skates. Movement physics and jump code are unchanged. Exact cone values are provisional; runtime testing required.
