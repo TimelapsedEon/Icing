@@ -36,3 +36,7 @@ v0.1.1 retest: coast, S braking, Shift braking, and jumps passed; lateral steeri
 ## v0.1.3 — speed-dependent look freedom
 
 v0.1.2 movement accepted in qualitative testing; full free-look while carving felt disconnected. Added a client-side yaw cone centered on actual ground travel direction, using absolute speed rather than ice grade. Below 3 blocks/s look is unrestricted; at 18 blocks/s it permits ±35 degrees. A/D turns carry the view around with the trajectory (preserving the player's relative look angle), while W-only camera steering does not receive automatic heading follow. Pitch remains unrestricted. The cone widens while braking and disappears off ice, in the air, or without skates. Movement physics and jump code are unchanged. Exact cone values are provisional; runtime testing required.
+
+## v0.1.4 — single-path soft camera control
+
+v0.1.3 was rejected in-game due to severe side-look jitter. Removed both direct yaw writes and the aiStep camera hook. The client-only Entity.turn input modifier now combines soft outward resistance, unrestricted inward movement, filtered heading follow, and gradual recentering into one frame-time-based yaw delta; vanilla applies rotation and interpolation. The target cone is widened to ±50 degrees at maximum speed. No movement or jump mechanics changed. Added repeated mouse input, frame subdivision, heading wrap, gradual recentering and multi-frame-rate tests. Runtime smoothness and mod compatibility remain unverified.

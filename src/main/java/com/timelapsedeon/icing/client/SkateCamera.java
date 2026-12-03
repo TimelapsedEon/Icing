@@ -21,8 +21,4 @@ public final class SkateCamera {
         var v = p.getDeltaMovement();
         return SkateView.heading(v.x, v.z);
     }
-    public static float constrain(LocalPlayer p, double yaw) {
-        if (!active(p)) return (float)yaw;
-        return (float)SkateView.clampYaw(yaw, heading(p), p.getDeltaMovement().horizontalDistance());
-    }
 }

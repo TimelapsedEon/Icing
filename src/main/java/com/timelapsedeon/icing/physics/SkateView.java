@@ -1,6 +1,6 @@
 package com.timelapsedeon.icing.physics;
 
-/** Camera yaw in degrees; speed in blocks per tick. No Minecraft dependencies. */
+/** Frame-rate independent soft yaw constraint; speed in blocks per tick. */
 public final class SkateView {
     private SkateView() {}
     public static final double FREE_SPEED = 0.15;
@@ -16,20 +16,49 @@ public final class SkateView {
     }
     public static double halfAngle(double speed) {
         double t = Math.max(0, Math.min(1, (speed - FREE_SPEED) / (MAX_SPEED - FREE_SPEED)));
-        return 35 + 145 * (1 - t) * (1 - t);
+        // Wider initial target than 0.1.3; ease in and out at the endpoints.
+        return 180 - 130 * t * t * (3 - 2 * t);
     }
-    public static double clampYaw(double yaw, double heading, double speed) {
-        double limit = halfAngle(speed);
-        if (limit >= 180) return yaw;
-        double offset = wrap(yaw - heading);
-        double constrained = Math.max(-limit, Math.min(limit, offset));
-        return yaw + constrained - offset;
+    /** Outward input approaches the edge monotonically; inward input is unrestricted. */
+    public static double resist(double offset, double request, double limit) {
+        if (request == 0 || limit >= 179.99) return request;
+        double sign = Math.signum(request);
+        double distance = limit - offset * sign;
+        if (distance <= 0) return 0;
+        double zone = Math.min(30, limit * 0.5);
+        double free = Math.min(Math.abs(request), Math.max(0, distance - zone));
+        double rest = Math.abs(request) - free;
+        double remaining = distance - free;
+        double softened = Math.min(remaining, -remaining * Math.expm1(-rest / zone));
+        return sign * (free + softened);
     }
-    public static double followTurn(double yaw, double oldHeading, double newHeading, double speed) {
-        double weight = Math.max(0, Math.min(1, (speed - FREE_SPEED) / 0.25));
-        double delta = wrap(newHeading - oldHeading);
-        // Ignore discontinuities due to collisions or external teleports/velocity changes.
-        if (Math.abs(delta) > 25) return yaw;
-        return yaw + delta * weight;
+    public static final class Controller {
+        private boolean initialized;
+        private double center;
+        private double filteredSpeed;
+        public void reset() { initialized = false; }
+        /** Return one yaw delta; no direct writes to current or previous entity rotation. */
+        public double step(double yaw, double mouseDegrees, double heading, double speed,
+                           boolean carving, double seconds) {
+            double dt = Math.max(0, Math.min(0.05, seconds));
+            if (!initialized) {
+                center = heading;
+                filteredSpeed = speed;
+                initialized = true;
+            }
+            double alpha = -Math.expm1(-dt * 12);
+            double centerChange = wrap(heading - center) * alpha;
+            center += centerChange;
+            filteredSpeed += (speed - filteredSpeed) * alpha;
+            double weight = Math.max(0, Math.min(1, (filteredSpeed - FREE_SPEED) / 0.25));
+            double follow = carving ? centerChange * weight : 0;
+            double limit = halfAngle(filteredSpeed);
+            double offset = wrap(yaw + follow - center);
+            // Gradually return from outside a shrinking cone; never snap to its boundary.
+            double excess = Math.max(0, Math.abs(offset) - limit);
+            double recenter = -Math.signum(offset) * Math.min(60 * dt, excess * -Math.expm1(-dt * 6));
+            double adjustedOffset = wrap(offset + recenter);
+            return follow + recenter + resist(adjustedOffset, mouseDegrees, limit);
+        }
     }
 }
