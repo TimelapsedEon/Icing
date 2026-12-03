@@ -6,7 +6,7 @@ A small NeoForge 1.21.1 mod adding wearable ice skates with momentum-based movem
 
 Craft ice skates using leather boots and two iron ingots (below the boots, left and right). Equip them in the feet slot. They appear in the Combat creative tab.
 
-- Forward accelerates; strafe steers without continuously adding speed at skating velocity.
+- W accelerates along momentum and gradually follows the look direction. A/D continuously carves left/right relative to travel direction without adding speed, even at rest.
 - Releasing movement coasts with finite drag; backward brakes gradually, sneak brakes harder, and sneak plus strafe preserves more speed for a tight turn.
 - Packed ice is faster than ice; blue ice is fastest. Frosted ice behaves like ice.
 - Jumping above the skating-speed threshold adds vertical lift and retains horizontal momentum in the air.
@@ -28,3 +28,7 @@ License: All Rights Reserved.
 ## v0.1.1 — movement refinement
 
 Based on v0.1.0 in-game testing: 20 of 23 checklist items passed. Steering, backward braking and tight braking turns failed; coasting also felt effectively unlimited despite retaining momentum. Revised ground retention to 0.95/0.96/0.97 per tick, softened braking and increased braking-turn steering authority relative to normal turns. Local keyboard intent is read before vanilla sneak scaling. Jump logic is unchanged. All changes require retesting in-game.
+
+## v0.1.2 — heading-based carving
+
+v0.1.1 retest: coast, S braking, Shift braking, and jumps passed; lateral steering, smooth steering, and braking turns failed. Rapid camera changes while holding W also made momentum feel inconsistent. A/D now rotates velocity rather than targeting a fixed camera-relative sideways vector, with no lateral propulsion at any speed. W-only camera following is proportional and rate-limited. Braking turns retain more velocity and use a higher angular rate. Straight-line drag, brakes, speed caps, and jump logic are unchanged. Pure-model regression tests cover sustained carving, mirrored turns, speed decay, camera flicks, and retained braking-turn momentum. In-game feel remains unverified.

@@ -29,15 +29,55 @@ class SkatePhysicsTest {
         for (int i = 0; i < 50; i++) brake = step(brake, 0, 0, 0, true, Surface.BLUE);
         assertEquals(0, brake.speed(), 1e-8);
     }
+    private static double turn(Horizontal a, Horizontal b) {
+        return Math.atan2(a.x() * b.z() - a.z() * b.x(), a.x() * b.x() + a.z() * b.z());
+    }
     @Test void brakeTurnsMoreTightly() {
         Horizontal v = accelerate(Surface.BLUE);
-        Horizontal normal = step(v, 1, 0, 0, false, Surface.BLUE);
-        Horizontal brake = step(v, 1, 0, 0, true, Surface.BLUE);
-        assertTrue(Math.atan2(brake.x(), brake.z()) > Math.atan2(normal.x(), normal.z()));
-        assertTrue(brake.speed() > v.speed() * 0.90);
-        for (int i = 0; i < 5; i++) brake = step(brake, 1, 0, 0, true, Surface.BLUE);
+        Horizontal normal = v, brake = v;
+        double regularAngle = 0, brakingAngle = 0;
+        for (int i = 0; i < 8; i++) {
+            Horizontal n = step(normal, 1, 0, 0, false, Surface.BLUE);
+            Horizontal b = step(brake, 1, 0, 0, true, Surface.BLUE);
+            regularAngle -= turn(normal, n);
+            brakingAngle -= turn(brake, b);
+            normal = n; brake = b;
+        }
+        assertTrue(brakingAngle > Math.toRadians(80));
+        assertTrue(brakingAngle > regularAngle * 2);
         assertTrue(brake.speed() > v.speed() * 0.60);
-        assertTrue(Math.atan2(brake.x(), brake.z()) > Math.toRadians(70));
+        assertTrue(brake.speed() < normal.speed());
+    }
+    @Test void sustainedSteeringCarvesBeyondSidewaysAndNeverPropels() {
+        Horizontal v = accelerate(Surface.BLUE);
+        double angle = 0;
+        for (int i = 0; i < 45; i++) {
+            Horizontal n = step(v, 1, 0, i * 19, false, Surface.BLUE);
+            assertTrue(n.speed() < v.speed());
+            double d = turn(v, n);
+            assertTrue(d < 0 && d >= -Math.toRadians(7.01));
+            angle -= d;
+            v = n;
+        }
+        assertTrue(angle > Math.PI);
+        for (int i = 0; i < 200; i++) v = step(v, 1, 0, 0, false, Surface.BLUE);
+        assertEquals(0, v.speed(), 1e-8);
+        assertEquals(0, step(v, -1, 0, 0, false, Surface.BLUE).speed(), 1e-8);
+    }
+    @Test void cameraFlickDoesNotSnapOrKillMomentum() {
+        Horizontal v = accelerate(Surface.BLUE);
+        for (double yaw : new double[]{180, -90, 90, 0, 179, -179}) {
+            Horizontal n = step(v, 0, 1, yaw, false, Surface.BLUE);
+            assertEquals(Surface.BLUE.cap, n.speed(), 1e-8);
+            assertTrue(Math.abs(turn(v, n)) <= Math.toRadians(2.51));
+            v = n;
+        }
+        Horizontal a = accelerate(Surface.BLUE);
+        Horizontal left = step(a, 1, 1, 180, false, Surface.BLUE);
+        Horizontal right = step(a, -1, 1, -180, false, Surface.BLUE);
+        assertTrue(turn(a, left) < 0);
+        assertTrue(turn(a, right) > 0);
+        assertEquals(left.speed(), right.speed(), 1e-8);
     }
     @Test void finiteCoastAndSidewaysSteering() {
         for (Surface s : Surface.values()) {

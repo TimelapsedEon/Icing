@@ -21,38 +21,35 @@ public final class SkatePhysics {
         double speed = velocity.speed();
         boolean backwardBrake = forward < -0.05;
         boolean brake = hardBrake || backwardBrake;
-        boolean turning = Math.abs(strafe) > 0.05;
-        // Steering alone does not continuously propel a moving skater.
-        boolean push = !brake && (forward > 0.05 || (turning && speed < 0.10));
-        double retention = hardBrake ? (turning ? 0.93 : 0.86)
+        double steer = Math.max(-1, Math.min(1, strafe));
+        boolean turning = Math.abs(steer) > 0.05;
+        double drive = Math.max(0, Math.min(1, forward));
+        // Steering never supplies propulsion. Preserve straight-line brakes.
+        double retention = hardBrake ? (turning ? surface.retention * 0.98 : 0.86)
                          : backwardBrake ? 0.90 : surface.retention;
         double next = speed * retention;
-        if (push) next += surface.acceleration * Math.min(1, Math.hypot(strafe, forward));
+        if (!brake) next += surface.acceleration * drive;
         if (speed > surface.cap && !brake) next = Math.min(next, Math.max(surface.cap, speed * 0.94));
         else next = Math.min(next, surface.cap);
         if (next < 0.012) return new Horizontal(0, 0);
-        double yaw = Math.toRadians(yawDegrees);
-        // Backward input is a brake, not a direction reversal; strafe still steers.
-        double drive = Math.max(0, forward);
-        double desiredX = strafe * Math.cos(yaw) - drive * Math.sin(yaw);
-        double desiredZ = drive * Math.cos(yaw) + strafe * Math.sin(yaw);
-        // During a braking turn, use sideways input even if forward is held.
-        if (hardBrake && turning) {
-            desiredX = strafe * Math.cos(yaw);
-            desiredZ = strafe * Math.sin(yaw);
-        }
-        if (Math.hypot(desiredX, desiredZ) < 0.01) {
-            return speed < 1e-6 ? new Horizontal(0, 0) : velocity.scale(next / speed);
-        }
-        double target = Math.atan2(desiredZ, desiredX);
-        if (speed < 0.025) return new Horizontal(Math.cos(target) * next, Math.sin(target) * next);
-        double angle = Math.atan2(velocity.z, velocity.x);
-        double delta = Math.atan2(Math.sin(target - angle), Math.cos(target - angle));
+        // Minecraft yaw 0 faces +Z; positive strafe means left.
+        double facing = Math.toRadians(yawDegrees) + Math.PI / 2;
+        double angle = speed < 0.012 ? facing : Math.atan2(velocity.z, velocity.x);
         double ratio = Math.min(1, speed / surface.cap);
-        double limit = Math.toRadians(brake ? 14 + 10 * (1 - ratio) : 4 + 7 * (1 - ratio));
-        angle += Math.max(-limit, Math.min(limit, delta));
+        if (turning) {
+            // Continuously carve actual travel heading independently of camera yaw.
+            double turnRate = brake ? 10 + 5 * (1 - ratio) : 3 + 4 * (1 - ratio);
+            angle -= Math.toRadians(turnRate) * steer;
+        } else if (!brake && drive > 0.05) {
+            // Accelerate along momentum and gently follow the camera, even on flicks.
+            double delta = Math.atan2(Math.sin(facing - angle), Math.cos(facing - angle));
+            double limit = Math.toRadians(2.5 + 4 * (1 - ratio));
+            double correction = delta * 0.18;
+            angle += Math.max(-limit, Math.min(limit, correction));
+        }
         return new Horizontal(Math.cos(angle) * next, Math.sin(angle) * next);
     }
+
     public static double jumpBonus(double speed) {
         return 0.22 * Math.max(0, Math.min(1, (speed - JUMP_THRESHOLD) / (Surface.BLUE.cap - JUMP_THRESHOLD)));
     }
