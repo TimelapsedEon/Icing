@@ -6,8 +6,8 @@ A small NeoForge 1.21.1 mod adding wearable ice skates with momentum-based movem
 
 Craft ice skates using leather boots and two iron ingots (below the boots, left and right). Equip them in the feet slot. They appear in the Combat creative tab.
 
-- Forward and strafe input accelerate and steer on ice.
-- Releasing movement coasts; backward slows, sneak brakes harder and tightens turning.
+- Forward accelerates; strafe steers without continuously adding speed at skating velocity.
+- Releasing movement coasts with finite drag; backward brakes gradually, sneak brakes harder, and sneak plus strafe preserves more speed for a tight turn.
 - Packed ice is faster than ice; blue ice is fastest. Frosted ice behaves like ice.
 - Jumping above the skating-speed threshold adds vertical lift and retains horizontal momentum in the air.
 - Normal movement resumes off ice, except during an assisted jump. Vanilla collisions and fall damage remain active.
@@ -24,3 +24,7 @@ Development note: local dependency resolution was unavailable in the authoring e
 
 License: All Rights Reserved.
 
+
+## v0.1.1 — movement refinement
+
+Based on v0.1.0 in-game testing: 20 of 23 checklist items passed. Steering, backward braking and tight braking turns failed; coasting also felt effectively unlimited despite retaining momentum. Revised ground retention to 0.95/0.96/0.97 per tick, softened braking and increased braking-turn steering authority relative to normal turns. Local keyboard intent is read before vanilla sneak scaling. Jump logic is unchanged. All changes require retesting in-game.

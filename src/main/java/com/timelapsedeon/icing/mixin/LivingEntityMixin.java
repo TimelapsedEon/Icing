@@ -2,6 +2,7 @@ package com.timelapsedeon.icing.mixin;
 
 import com.timelapsedeon.icing.ModItems;
 import com.timelapsedeon.icing.physics.SkatePhysics;
+import com.timelapsedeon.icing.physics.SkateInput;
 import com.timelapsedeon.icing.physics.SkatePhysics.Horizontal;
 import com.timelapsedeon.icing.physics.SkatePhysics.Surface;
 import net.minecraft.core.BlockPos;
@@ -84,8 +85,17 @@ public abstract class LivingEntityMixin {
         Surface surface = icing$surface(p);
         if (surface == null) return input;
         Vec3 v = p.getDeltaMovement();
-        Horizontal next = SkatePhysics.step(new Horizontal(v.x, v.z), input.x, input.z,
-            p.getYRot(), p.isShiftKeyDown(), surface);
+        // Local keyboard intent avoids vanilla's sneak scaling and smoothed movement input.
+        double strafe = input.x;
+        double forward = input.z;
+        boolean brake = p.isShiftKeyDown();
+        if (p instanceof SkateInput raw) {
+            strafe = raw.icing$strafe();
+            forward = raw.icing$forward();
+            brake = raw.icing$brake();
+        }
+        Horizontal next = SkatePhysics.step(new Horizontal(v.x, v.z), strafe, forward,
+            p.getYRot(), brake, surface);
         p.setDeltaMovement(next.x(), v.y, next.z());
         icing$dragCorrection = 1.0 / Math.max(0.01, vanillaDrag);
         return new Vec3(0, input.y, 0);

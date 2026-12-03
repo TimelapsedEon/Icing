@@ -4,7 +4,7 @@ package com.timelapsedeon.icing.physics;
 public final class SkatePhysics {
     private SkatePhysics() {}
     public enum Surface {
-        ICE(0.55, 0.038, 0.982), PACKED(0.72, 0.044, 0.988), BLUE(0.90, 0.052, 0.993);
+        ICE(0.55, 0.048, 0.95), PACKED(0.72, 0.055, 0.96), BLUE(0.90, 0.062, 0.97);
         public final double cap, acceleration, retention;
         Surface(double cap, double acceleration, double retention) {
             this.cap = cap; this.acceleration = acceleration; this.retention = retention;
@@ -19,19 +19,25 @@ public final class SkatePhysics {
     public static Horizontal step(Horizontal velocity, double strafe, double forward,
                                   double yawDegrees, boolean hardBrake, Surface surface) {
         double speed = velocity.speed();
-        double strength = Math.min(1, Math.hypot(strafe, forward));
         boolean backwardBrake = forward < -0.05;
         boolean brake = hardBrake || backwardBrake;
-        double retention = hardBrake ? 0.64 : backwardBrake ? 0.80 : surface.retention;
+        boolean turning = Math.abs(strafe) > 0.05;
+        // Steering alone does not continuously propel a moving skater.
+        boolean push = !brake && (forward > 0.05 || (turning && speed < 0.10));
+        double retention = hardBrake ? (turning ? 0.93 : 0.86)
+                         : backwardBrake ? 0.90 : surface.retention;
         double next = speed * retention;
-        if (!brake && strength > 0.01) next += surface.acceleration * strength;
-        if (speed > surface.cap && !brake) next = Math.max(surface.cap, speed * 0.94);
+        if (push) next += surface.acceleration * Math.min(1, Math.hypot(strafe, forward));
+        if (speed > surface.cap && !brake) next = Math.min(next, Math.max(surface.cap, speed * 0.94));
         else next = Math.min(next, surface.cap);
         if (next < 0.012) return new Horizontal(0, 0);
         double yaw = Math.toRadians(yawDegrees);
-        double desiredX = strafe * Math.cos(yaw) - forward * Math.sin(yaw);
-        double desiredZ = forward * Math.cos(yaw) + strafe * Math.sin(yaw);
-        if (backwardBrake) {
+        // Backward input is a brake, not a direction reversal; strafe still steers.
+        double drive = Math.max(0, forward);
+        double desiredX = strafe * Math.cos(yaw) - drive * Math.sin(yaw);
+        double desiredZ = drive * Math.cos(yaw) + strafe * Math.sin(yaw);
+        // During a braking turn, use sideways input even if forward is held.
+        if (hardBrake && turning) {
             desiredX = strafe * Math.cos(yaw);
             desiredZ = strafe * Math.sin(yaw);
         }
@@ -42,7 +48,8 @@ public final class SkatePhysics {
         if (speed < 0.025) return new Horizontal(Math.cos(target) * next, Math.sin(target) * next);
         double angle = Math.atan2(velocity.z, velocity.x);
         double delta = Math.atan2(Math.sin(target - angle), Math.cos(target - angle));
-        double limit = Math.toRadians(brake ? 45 : 10 + 18 * (1 - Math.min(1, speed / surface.cap)));
+        double ratio = Math.min(1, speed / surface.cap);
+        double limit = Math.toRadians(brake ? 14 + 10 * (1 - ratio) : 4 + 7 * (1 - ratio));
         angle += Math.max(-limit, Math.min(limit, delta));
         return new Horizontal(Math.cos(angle) * next, Math.sin(angle) * next);
     }
@@ -50,4 +57,3 @@ public final class SkatePhysics {
         return 0.22 * Math.max(0, Math.min(1, (speed - JUMP_THRESHOLD) / (Surface.BLUE.cap - JUMP_THRESHOLD)));
     }
 }
-
