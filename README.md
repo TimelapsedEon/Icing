@@ -1,61 +1,26 @@
-# NeoForge 1.21.1 Mod Template
+# Icing
 
-A clean, buildable starting point for Minecraft Java Edition 1.21.1 mods under the `TimelapsedEon` GitHub account.
+A small NeoForge 1.21.1 mod adding wearable ice skates with momentum-based movement.
 
-The template uses Java 21, NeoForge, ModDevGradle, Gradle Wrapper, Parchment mappings, JUnit 5, and GitHub Actions. Every push and pull request is compiled and tested; successful workflow runs provide the built JAR as a downloadable artifact.
+## Playing
 
-## Start a new mod
+Craft ice skates using leather boots and two iron ingots (below the boots, left and right). Equip them in the feet slot. They appear in the Combat creative tab.
 
-1. On GitHub, select **Use this template** and create a new repository. Do not create a conventional fork.
-2. Clone the new repository.
-3. Replace the template identity everywhere:
+- Forward and strafe input accelerate and steer on ice.
+- Releasing movement coasts; backward slows, sneak brakes harder and tightens turning.
+- Packed ice is faster than ice; blue ice is fastest. Frosted ice behaves like ice.
+- Jumping above the skating-speed threshold adds vertical lift and retains horizontal momentum in the air.
+- Normal movement resumes off ice, except during an assisted jump. Vanilla collisions and fall damage remain active.
 
-   | Template value | Replace with |
-   | --- | --- |
-   | `mod_template` | Lowercase mod ID using letters, numbers, and underscores |
-   | `Mod Template` | Human-readable mod name |
-   | `ModTemplate` | Main Java class name |
-   | `com.timelapsedeon.modtemplate` | Unique Java package and Gradle group |
-   | `com/timelapsedeon/modtemplate` | Matching Java source directory |
-   | Template description, version, authors, and license | Values for the new mod |
+Initial tuning: 11, 14.4, and 18 blocks/s theoretical ground caps on ice, packed ice, and blue ice respectively. These are model targets, not measured in-game speeds. Skates have 2 armor points and 195 durability. Worn appearance currently reuses iron armor; inventory art is provisional.
 
-4. Update this README for the actual project.
-5. Run the build:
+## Build and verification
 
-   ```bash
-   ./gradlew build
-   ```
+Java 21, Minecraft 1.21.1, NeoForge 21.1.242. Run `./gradlew build` (Windows: `gradlew.bat build`). GitHub Actions uploads the JAR for successful builds.
 
-The distributable JAR is written to `build/libs/`.
+The deterministic skating model has JUnit tests. In-game testing is required for movement, collisions, dedicated server synchronization, slopes, jumps, ice transitions, and compatibility with other movement mods. The initial implementation uses a narrow LivingEntity mixin and only alters locally controlled players wearing skates. No server-side anti-cheat compatibility is claimed.
 
-On Windows, use `gradlew.bat build`.
+Development note: local dependency resolution was unavailable in the authoring environment; use the repository CI to validate compilation before installing. No release is claimed until verified.
 
-## Important files
+License: All Rights Reserved.
 
-- `gradle.properties` - Minecraft, NeoForge, mappings, and mod metadata
-- `build.gradle` - build logic, run configurations, dependencies, tests, and metadata generation
-- `src/main/java` - Java source
-- `src/main/resources` - assets and data files
-- `src/main/templates/META-INF/neoforge.mods.toml` - generated NeoForge metadata template
-- `.github/workflows/build.yml` - continuous integration and downloadable JAR artifacts
-- `AGENTS.md` - engineering guidance for Codex and other coding agents
-
-## Development runs
-
-The Gradle project provides `runClient`, `runServer`, `runGameTestServer`, and `runData` configurations. IDEs that import Gradle projects can generate equivalent run configurations.
-
-The first Gradle import downloads Minecraft, NeoForge, mappings, and development dependencies. This can take several minutes.
-
-## Dependencies
-
-Add normal Maven repositories under `repositories` and dependencies under `dependencies` in `build.gradle`. Use `localRuntime` for optional mods needed only while testing.
-
-## Licensing
-
-`mod_license` defaults to `All Rights Reserved`. Choose the intended license before publishing a new mod. `TEMPLATE_LICENSE.txt` covers the upstream NeoForged MDK template files.
-
-## References
-
-- [NeoForge 1.21.1 documentation](https://docs.neoforged.net/docs/1.21.1/gettingstarted/)
-- [Official 1.21.1 ModDevGradle MDK](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle)
-- [NeoForge project versions](https://projects.neoforged.net/neoforged/neoforge)

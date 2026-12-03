@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_boots": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:leather_boots"
+          }
+        ]
+      }
+    },
+    "has_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "icing:ice_skates"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_boots",
+      "has_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "icing:ice_skates"
+    ]
+  }
+}
